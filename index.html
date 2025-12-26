@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>기준으로 결정하기</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #252525;
+            --accent: #ff6b35;
+            --accent-soft: #ff8c5a;
+            --accent-glow: rgba(255, 107, 53, 0.3);
+            --text-primary: #f5f5f5;
+            --text-secondary: #a0a0a0;
+            --text-muted: #666;
+            --border: #333;
+            --success: #4ade80;
+            --danger: #f87171;
+            --higher: #4ade80;
+            --lower: #60a5fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(255, 107, 53, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(255, 140, 90, 0.05) 0%, transparent 50%),
+                linear-gradient(180deg, var(--bg-primary) 0%, #0a0a0a 100%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            font-weight: 600;
+            letter-spacing: -1px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 800px) {
+            .grid { grid-template-columns: 1fr; }
+            h1 { font-size: 2.5rem; }
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            animation: fadeInUp 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-soft) 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 500;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .criteria-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .criteria-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 18px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        input[type="text"]::placeholder,
+        input[type="number"]::placeholder {
+            color: var(--text-muted);
+        }
+
+        .type-toggle {
+            display: flex;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-soft) 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 24px;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--accent-glow);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Type toggle options */
+        .type-option {
+            padding: 14px 16px;
+            background: var(--bg-tertiary);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .type-option:hover {
+            background: var(--bg-primary);
+        }
+
+        .type-option.active.higher {
+            background: var(--higher);
+            color: #000;
+        }
+
+        .type-option.active.lower {
+            background: var(--lower);
+            color: #000;
+        }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .item-list::-webkit-scrollbar { width: 6px; }
+        .item-list::-webkit-scrollbar-track { background: var(--bg-tertiary); border-radius: 3px; }
+        .item-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        .item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-tertiary);
+            padding: 14px 18px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .item:hover {
+            border-color: var(--accent);
+        }
+
+        .item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .item-name {
+            font-weight: 500;
+        }
+
+        .item-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .type-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .type-badge.higher {
+            background: rgba(74, 222, 128, 0.2);
+            color: var(--higher);
+        }
+
+        .type-badge.lower {
+            background: rgba(96, 165, 250, 0.2);
+            color: var(--lower);
+        }
+
+        .delete-btn {
+            background: transparent;
+            padding: 6px 10px;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger);
+            background: rgba(248, 113, 113, 0.1);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+
+        /* Scoring Section */
+        .scoring-section {
+            animation: fadeInUp 0.6s ease-out 0.3s;
+            animation-fill-mode: both;
+        }
+
+        .scoring-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 30px;
+        }
+
+        .mood-section {
+            margin-bottom: 30px;
+        }
+
+        .mood-title {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+        }
+
+        .criteria-weights {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .weight-item {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .weight-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .weight-name {
+            font-weight: 500;
+        }
+
+        .weight-value {
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .weight-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-soft) 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 10px var(--accent-glow);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        /* Score Matrix */
+        .matrix-section {
+            margin-top: 30px;
+        }
+
+        .matrix-title {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+        }
+
+        .matrix-container {
+            overflow-x: auto;
+        }
+
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 500px;
+        }
+
+        .matrix-table th,
+        .matrix-table td {
+            padding: 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .matrix-table th {
+            background: var(--bg-tertiary);
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .matrix-table th:first-child,
+        .matrix-table td:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            background: var(--bg-secondary);
+            z-index: 1;
+        }
+
+        .matrix-table th:first-child {
+            background: var(--bg-tertiary);
+        }
+
+        .matrix-table tbody tr {
+            transition: background 0.3s ease;
+        }
+
+        .matrix-table tbody tr:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .th-content {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .th-name {
+            font-weight: 500;
+        }
+
+        .th-max {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .score-input {
+            width: 80px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .score-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .score-display {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Result Section */
+        .result-section {
+            animation: fadeInUp 0.6s ease-out 0.4s;
+            animation-fill-mode: both;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border: 1px solid var(--accent);
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-soft), var(--accent));
+        }
+
+        .result-title {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .result-winner {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .result-score {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        .result-breakdown {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .breakdown-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            background: var(--bg-primary);
+            border-radius: 10px;
+        }
+
+        .breakdown-rank {
+            width: 32px;
+            height: 32px;
+            background: var(--bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .breakdown-rank.gold {
+            background: linear-gradient(135deg, #ffd700, #ffed4a);
+            color: #000;
+        }
+
+        .breakdown-rank.silver {
+            background: linear-gradient(135deg, #c0c0c0, #e0e0e0);
+            color: #000;
+        }
+
+        .breakdown-rank.bronze {
+            background: linear-gradient(135deg, #cd7f32, #daa06d);
+            color: #000;
+        }
+
+        .breakdown-name {
+            flex: 1;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .breakdown-score {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .no-data {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        .calculate-btn {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 30px auto;
+            padding: 18px 32px;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, var(--accent) 0%, #ff4500 100%);
+        }
+
+        .calculate-btn:hover {
+            box-shadow: 0 12px 35px var(--accent-glow);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Criteria</h1>
+            <p class="subtitle">기준을 세우고, 기분에 맞는 최선의 선택을 찾아보세요</p>
+        </header>
+
+        <div class="grid">
+            <!-- Items Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📋</div>
+                    <h2 class="card-title">선택지 추가</h2>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="itemInput" placeholder="선택지를 입력하세요 (예: 마천 삼익)" onkeypress="handleKeyPress(event, 'item')">
+                    <button onclick="addItem()">추가</button>
+                </div>
+                <div class="item-list" id="itemList">
+                    <div class="empty-state">선택지를 추가해주세요</div>
+                </div>
+            </div>
+
+            <!-- Criteria Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">⚖️</div>
+                    <h2 class="card-title">기준 추가</h2>
+                </div>
+                <div class="criteria-input-group">
+                    <div class="criteria-row">
+                        <input type="text" id="criteriaNameInput" placeholder="기준 이름 (예: 가격)" style="flex: 2;">
+                        <input type="number" id="criteriaMaxInput" placeholder="상한선 (예: 10)" style="flex: 1;">
+                    </div>
+                    <div class="criteria-row">
+                        <div class="type-toggle">
+                            <div class="type-option higher active" id="typeHigher">↑ 높을수록 좋음</div>
+                            <div class="type-option lower" id="typeLower">↓ 낮을수록 좋음</div>
+                        </div>
+                        <button onclick="addCriteria()">추가</button>
+                    </div>
+                </div>
+                <div class="item-list" id="criteriaList">
+                    <div class="empty-state">기준을 추가해주세요</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scoring Section -->
+        <div class="scoring-section" id="scoringSection" style="display: none;">
+            <div class="scoring-card">
+                <div class="card-header">
+                    <div class="card-icon">🎚️</div>
+                    <h2 class="card-title">오늘의 기분 설정</h2>
+                </div>
+                <div class="mood-section">
+                    <p class="mood-title">각 기준의 중요도를 조절하세요 (오늘 기분에 따라!)</p>
+                    <div class="criteria-weights" id="criteriaWeights"></div>
+                </div>
+
+                <div class="matrix-section">
+                    <p class="matrix-title">각 선택지의 실제 값을 입력하세요 (자동으로 점수 계산)</p>
+                    <div class="matrix-container">
+                        <table class="matrix-table" id="scoreMatrix"></table>
+                    </div>
+                </div>
+            </div>
+
+            <button class="calculate-btn" onclick="calculateResult()">🎲 결과 확인하기</button>
+        </div>
+
+        <!-- Result Section -->
+        <div class="result-section" id="resultSection" style="display: none;">
+            <div class="result-card">
+                <h3 class="result-title">오늘의 추천 선택은...</h3>
+                <div class="result-winner" id="resultWinner">-</div>
+                <p class="result-score" id="resultScore"></p>
+                <div class="result-breakdown" id="resultBreakdown"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 상태 변수
+        let items = [];
+        let criteria = []; // { name, max, type: 'higher' | 'lower' }
+        let weights = {};
+        let scores = {}; // scores[item][criteriaName] = 실제 입력값
+        let selectedType = 'higher';
+        let saveTimeout = null;
+        let supabaseClient = null;
+
+        // Supabase 초기화 (실패해도 앱은 동작)
+        try {
+            const SUPABASE_URL = 'https://pbotujzmhsspmlrwuzmj.supabase.co';
+            const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBib3R1anptaHNzcG1scnd1em1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY1ODgwOTksImV4cCI6MjA4MjE2NDA5OX0.Lp78XRQRepAKOUGZTOYYmYIzgBW66qZfdqkH3y4Xthg';
+            if (window.supabase) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                console.log('✅ Supabase 연결됨');
+            }
+        } catch (e) {
+            console.warn('Supabase 초기화 실패:', e);
+        }
+
+        // 페이지 로드 시 초기화
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM 로드됨');
+            
+            // 타입 토글 이벤트 등록
+            const typeHigher = document.getElementById('typeHigher');
+            const typeLower = document.getElementById('typeLower');
+            
+            if (typeHigher) {
+                typeHigher.addEventListener('click', function() {
+                    console.log('higher 클릭');
+                    setType('higher');
+                });
+            }
+            if (typeLower) {
+                typeLower.addEventListener('click', function() {
+                    console.log('lower 클릭');
+                    setType('lower');
+                });
+            }
+            
+            // 데이터 로드
+            loadData();
+        });
+
+        async function loadData() {
+            if (!supabaseClient) {
+                console.log('Supabase 미연결 - 로컬 모드');
+                return;
+            }
+            
+            try {
+                const { data, error } = await supabaseClient
+                    .from('app_state')
+                    .select('*')
+                    .eq('id', 'main')
+                    .single();
+
+                if (error) {
+                    console.warn('데이터 로드 에러:', error.message);
+                    return;
+                }
+
+                if (data) {
+                    items = data.items || [];
+                    criteria = data.criteria || [];
+                    scores = data.scores || {};
+                    weights = data.weights || {};
+                    
+                    renderItems();
+                    renderCriteria();
+                    updateScoringSection();
+                    console.log('✅ 데이터 로드 완료!');
+                }
+            } catch (err) {
+                console.warn('로드 실패:', err.message);
+            }
+        }
+
+        async function saveData() {
+            if (!supabaseClient) return;
+            
+            // 디바운싱: 연속 저장 방지
+            if (saveTimeout) clearTimeout(saveTimeout);
+            
+            saveTimeout = setTimeout(async () => {
+                try {
+                    const { error } = await supabaseClient
+                        .from('app_state')
+                        .upsert({
+                            id: 'main',
+                            items: items,
+                            criteria: criteria,
+                            scores: scores,
+                            weights: weights,
+                            updated_at: new Date().toISOString()
+                        });
+
+                    if (error) {
+                        console.error('저장 에러:', error);
+                    } else {
+                        console.log('💾 자동 저장 완료');
+                    }
+                } catch (err) {
+                    console.error('저장 실패:', err);
+                }
+            }, 500);
+        }
+
+        function handleKeyPress(event, type) {
+            if (event.key === 'Enter') {
+                if (type === 'item') addItem();
+                else addCriteria();
+            }
+        }
+
+        function setType(type) {
+            selectedType = type;
+            document.getElementById('typeHigher').classList.toggle('active', type === 'higher');
+            document.getElementById('typeLower').classList.toggle('active', type === 'lower');
+        }
+
+        function addItem() {
+            const input = document.getElementById('itemInput');
+            const name = input.value.trim();
+            if (name && !items.includes(name)) {
+                items.push(name);
+                scores[name] = {};
+                criteria.forEach(c => scores[name][c.name] = 0);
+                input.value = '';
+                renderItems();
+                updateScoringSection();
+                saveData();
+            }
+        }
+
+        function addCriteria() {
+            const nameInput = document.getElementById('criteriaNameInput');
+            const maxInput = document.getElementById('criteriaMaxInput');
+            const name = nameInput.value.trim();
+            const max = parseFloat(maxInput.value) || 10;
+            
+            if (name && !criteria.find(c => c.name === name)) {
+                const newCriteria = { name, max, type: selectedType };
+                criteria.push(newCriteria);
+                weights[name] = 5;
+                items.forEach(item => scores[item][name] = 0);
+                nameInput.value = '';
+                maxInput.value = '';
+                renderCriteria();
+                updateScoringSection();
+                saveData();
+            }
+        }
+
+        function removeItem(name) {
+            items = items.filter(i => i !== name);
+            delete scores[name];
+            renderItems();
+            updateScoringSection();
+            saveData();
+        }
+
+        function removeCriteria(name) {
+            criteria = criteria.filter(c => c.name !== name);
+            delete weights[name];
+            items.forEach(item => delete scores[item][name]);
+            renderCriteria();
+            updateScoringSection();
+            saveData();
+        }
+
+        function renderItems() {
+            const list = document.getElementById('itemList');
+            if (items.length === 0) {
+                list.innerHTML = '<div class="empty-state">선택지를 추가해주세요</div>';
+                return;
+            }
+            list.innerHTML = items.map(item => `
+                <div class="item">
+                    <span class="item-name">${item}</span>
+                    <button class="delete-btn" onclick="removeItem('${item}')">×</button>
+                </div>
+            `).join('');
+        }
+
+        function renderCriteria() {
+            const list = document.getElementById('criteriaList');
+            if (criteria.length === 0) {
+                list.innerHTML = '<div class="empty-state">기준을 추가해주세요</div>';
+                return;
+            }
+            list.innerHTML = criteria.map(c => `
+                <div class="item">
+                    <div class="item-info">
+                        <span class="item-name">${c.name}</span>
+                        <div class="item-meta">
+                            <span>상한: ${c.max}</span>
+                            <span class="type-badge ${c.type}">${c.type === 'higher' ? '↑ 높을수록' : '↓ 낮을수록'}</span>
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="removeCriteria('${c.name}')">×</button>
+                </div>
+            `).join('');
+        }
+
+        function updateScoringSection() {
+            const section = document.getElementById('scoringSection');
+            if (items.length === 0 || criteria.length === 0) {
+                section.style.display = 'none';
+                document.getElementById('resultSection').style.display = 'none';
+                return;
+            }
+            section.style.display = 'block';
+            renderWeights();
+            renderScoreMatrix();
+        }
+
+        function renderWeights() {
+            const container = document.getElementById('criteriaWeights');
+            container.innerHTML = criteria.map(c => `
+                <div class="weight-item">
+                    <div class="weight-label">
+                        <span class="weight-name">${c.name}</span>
+                        <span class="weight-value" id="weight-value-${c.name}">${weights[c.name]}</span>
+                    </div>
+                    <div class="weight-meta">
+                        상한: ${c.max} · ${c.type === 'higher' ? '↑ 높을수록 좋음' : '↓ 낮을수록 좋음'}
+                    </div>
+                    <input type="range" min="0" max="10" value="${weights[c.name]}" 
+                           onchange="updateWeight('${c.name}', this.value)"
+                           oninput="document.getElementById('weight-value-${c.name}').textContent = this.value">
+                </div>
+            `).join('');
+        }
+
+        function updateWeight(name, value) {
+            weights[name] = parseInt(value);
+            saveData();
+        }
+
+        function renderScoreMatrix() {
+            const table = document.getElementById('scoreMatrix');
+            const headerRow = '<tr><th>선택지</th>' + 
+                criteria.map(c => `
+                    <th>
+                        <div class="th-content">
+                            <span class="th-name">${c.name}</span>
+                            <span class="th-max">상한: ${c.max} ${c.type === 'higher' ? '↑' : '↓'}</span>
+                        </div>
+                    </th>
+                `).join('') + '</tr>';
+            
+            const bodyRows = items.map(item => 
+                '<tr><td>' + item + '</td>' +
+                criteria.map(c => {
+                    const value = scores[item][c.name] || 0;
+                    const normalizedScore = calculateNormalizedScore(value, c);
+                    return `
+                        <td>
+                            <input type="number" class="score-input" step="any"
+                                   value="${value}" 
+                                   onchange="updateScore('${item}', '${c.name}', this.value); renderScoreMatrix();">
+                            <div class="score-display">→ ${normalizedScore.toFixed(1)}점</div>
+                        </td>
+                    `;
+                }).join('') + '</tr>'
+            ).join('');
+
+            table.innerHTML = '<thead>' + headerRow + '</thead><tbody>' + bodyRows + '</tbody>';
+        }
+
+        function calculateNormalizedScore(value, criterion) {
+            const { max, type } = criterion;
+            const ratio = Math.min(value / max, 1); // 0~1 사이로 제한
+            
+            if (type === 'higher') {
+                // 높을수록 좋음: 값이 높으면 점수도 높음
+                return ratio * 10;
+            } else {
+                // 낮을수록 좋음: 값이 낮으면 점수가 높음
+                return (1 - ratio) * 10;
+            }
+        }
+
+        function updateScore(item, criterionName, value) {
+            scores[item][criterionName] = parseFloat(value) || 0;
+            saveData();
+        }
+
+        function calculateResult() {
+            const results = items.map(item => {
+                let totalScore = 0;
+                let totalWeight = 0;
+                
+                criteria.forEach(c => {
+                    const rawValue = scores[item][c.name] || 0;
+                    const normalizedScore = calculateNormalizedScore(rawValue, c);
+                    totalScore += normalizedScore * weights[c.name];
+                    totalWeight += weights[c.name];
+                });
+                
+                return {
+                    name: item,
+                    score: totalWeight > 0 ? (totalScore / totalWeight).toFixed(2) : 0
+                };
+            }).sort((a, b) => b.score - a.score);
+
+            const resultSection = document.getElementById('resultSection');
+            resultSection.style.display = 'block';
+
+            if (results.length === 0) {
+                document.getElementById('resultWinner').textContent = '-';
+                document.getElementById('resultScore').textContent = '';
+                document.getElementById('resultBreakdown').innerHTML = '<p class="no-data">데이터가 없습니다</p>';
+                return;
+            }
+
+            const winner = results[0];
+            document.getElementById('resultWinner').textContent = winner.name;
+            document.getElementById('resultScore').textContent = `총점: ${winner.score}점`;
+
+            const maxScore = parseFloat(results[0].score);
+            const breakdown = document.getElementById('resultBreakdown');
+            breakdown.innerHTML = results.map((r, i) => {
+                let rankClass = '';
+                if (i === 0) rankClass = 'gold';
+                else if (i === 1) rankClass = 'silver';
+                else if (i === 2) rankClass = 'bronze';
+                
+                const percentage = maxScore > 0 ? (parseFloat(r.score) / maxScore * 100) : 0;
+                
+                return `
+                    <div class="breakdown-item">
+                        <div class="breakdown-rank ${rankClass}">${i + 1}</div>
+                        <span class="breakdown-name">${r.name}</span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%"></div>
+                        </div>
+                        <span class="breakdown-score">${r.score}</span>
+                    </div>
+                `;
+            }).join('');
+
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    </script>
+</body>
+</html>
